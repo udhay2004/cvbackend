@@ -1,4 +1,5 @@
 const express = require('express');
+const spamGuard = require('../middleware/spamGuard');
 const Listing = require('../models/Listing');
 const requireAdmin = require('../middleware/requireAdmin');
 const router = express.Router();
@@ -36,7 +37,7 @@ router.get('/admin', requireAdmin, async (req, res) => {
 });
 
 // POST /api/marketplace — submit a new listing (used by marketplace.html)
-router.post('/', async (req, res) => {
+router.post('/', spamGuard, async (req, res) => {
   try {
     const { title, industry, country, dealType, askingPrice, revenue, yearEstablished, employees, summary, contactName, contactEmail, contactPhone } = req.body;
     if (!title || !industry || !country || !dealType || !summary || !contactName || !contactEmail) {

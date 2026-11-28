@@ -1,10 +1,11 @@
 const express = require('express');
+const spamGuard = require('../middleware/spamGuard');
 const router = express.Router();
 const Lead = require('../models/Lead');
 const requireAdmin = require('../middleware/requireAdmin');
 
 // POST /api/contact — save a new lead from the website contact form
-router.post('/', async (req, res) => {
+router.post('/', spamGuard, async (req, res) => {
   try {
     const { name, email, phone, targetMarket, service, description } = req.body;
 

@@ -1,4 +1,5 @@
 const express = require('express');
+const spamGuard = require('../middleware/spamGuard');
 const router = express.Router();
 const GuideLead = require('../models/Guide');
 const requireAdmin = require('../middleware/requireAdmin');
@@ -34,7 +35,7 @@ router.get('/', requireAdmin, async (req, res) => {
 });
 
 // POST /api/guides/download — save the lead and return the file to download
-router.post('/download', async (req, res) => {
+router.post('/download', spamGuard, async (req, res) => {
   try {
     const { fullName, email, company, country, phone, guideCountry } = req.body;
     if (!fullName || !email || !company || !country || !guideCountry) {
