@@ -2,6 +2,7 @@ const express = require('express');
 const spamGuard = require('../middleware/spamGuard');
 const Partner = require('../models/Partner');
 const requireAdmin = require('../middleware/requireAdmin');
+const { notifySubmission } = require('../services/leadAlerts');
 const { extractPartnerTags } = require('../services/tagExtraction');
 
 const router = express.Router();
@@ -44,6 +45,7 @@ router.post('/', spamGuard, async (req, res) => {
       extractedTags,
     });
 
+    notifySubmission('partner', partner);
     res.status(201).json({
       partner,
       message: "You're registered. We'll email you when a campaign matches what you know.",

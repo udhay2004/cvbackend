@@ -2,6 +2,8 @@ const express = require('express');
 const spamGuard = require('../middleware/spamGuard');
 const Listing = require('../models/Listing');
 const requireAdmin = require('../middleware/requireAdmin');
+const { notifySubmission } = require('../services/leadAlerts');
+const { requestRebuild } = require('../services/siteRebuild');
 const router = express.Router();
 
 function slugify(title) {
@@ -15,7 +17,7 @@ function slugify(title) {
 router.get('/', async (req, res) => {
   try {
     const listings = await Listing.find({ status: 'approved' })
-      .select('-contactEmail -contactPhone')
+      .select('-contactName -contactEmail -contactPhone')
       .sort({ createdAt: -1 });
     res.json({ listings });
   } catch (err) {
@@ -47,6 +49,7 @@ router.post('/', spamGuard, async (req, res) => {
     if (await Listing.findOne({ slug })) slug = `${slug}-${Date.now().toString(36)}`;
 
     const listing = await Listing.create({ slug, title, industry, country, dealType, askingPrice, revenue, yearEstablished, employees, summary, contactName, contactEmail, contactPhone });
+    notifySubmission('listing', listing);
     res.status(201).json({ success: true, listingId: listing._id, slug: listing.slug });
   } catch (err) {
     console.error('Create listing error:', err);
@@ -69,6 +72,7 @@ router.patch('/:id/status', requireAdmin, async (req, res) => {
     if (!listing) {
       return res.status(404).json({ error: 'Listing not found' });
     }
+    requestRebuild();
     res.json({ success: true, listing });
   } catch (err) {
     console.error('Update listing status error:', err);

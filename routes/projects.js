@@ -2,7 +2,11 @@ const express = require('express');
 const spamGuard = require('../middleware/spamGuard');
 const Project = require('../models/Project');
 const requireAdmin = require('../middleware/requireAdmin');
+const { notifySubmission } = require('../services/leadAlerts');
+const { requestRebuild } = require('../services/siteRebuild');
 const router = express.Router();
+
+const PUBLIC_STATUSES = ['open', 'closed'];
 
 function slugify(title) {
   return title.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
@@ -14,9 +18,9 @@ function slugify(title) {
 router.get('/', async (req, res) => {
   try {
     const statusParam = req.query.status;
-    const filter = statusParam
-      ? { status: { $in: statusParam.split(',') } }
-      : { status: { $in: ['open', 'closed'] } }; // never 'pending' by default
+    // 'pending' is never public, even if the caller asks for it
+    const wanted = typeof statusParam === 'string' ? statusParam.split(',') : PUBLIC_STATUSES;
+    const filter = { status: { $in: wanted.filter((s) => PUBLIC_STATUSES.includes(s)) } };
     const projects = await Project.find(filter)
       .select('-contactEmail -contactPhone -companyName')
       .sort({ createdAt: -1 });
@@ -57,6 +61,7 @@ router.patch('/:id/status', requireAdmin, async (req, res) => {
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
     }
+    requestRebuild();
     res.json({ success: true, project });
   } catch (err) {
     console.error('Update project status error:', err);
@@ -67,7 +72,7 @@ router.patch('/:id/status', requireAdmin, async (req, res) => {
 // GET /api/projects/:slug — PUBLIC, same field restrictions as above.
 router.get('/:slug', async (req, res) => {
   try {
-    const project = await Project.findOne({ slug: req.params.slug })
+    const project = await Project.findOne({ slug: req.params.slug, status: { $in: PUBLIC_STATUSES } })
       .select('-contactEmail -contactPhone -companyName');
     if (!project) return res.status(404).json({ error: 'Project not found' });
     res.json(project);
@@ -92,6 +97,7 @@ router.post('/', spamGuard, async (req, res) => {
       status: 'pending',
     });
 
+    notifySubmission('project', project);
     res.status(201).json(project);
   } catch (err) {
     console.error('Create project error:', err);

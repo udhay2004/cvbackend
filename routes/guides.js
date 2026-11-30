@@ -1,5 +1,6 @@
 const express = require('express');
 const spamGuard = require('../middleware/spamGuard');
+const { notifySubmission } = require('../services/leadAlerts');
 const router = express.Router();
 const GuideLead = require('../models/Guide');
 const requireAdmin = require('../middleware/requireAdmin');
@@ -45,7 +46,8 @@ router.post('/download', spamGuard, async (req, res) => {
     if (!fileName) {
       return res.status(404).json({ error: 'Guide not found for this country' });
     }
-    await GuideLead.create({ fullName, email, company, country, phone, guideCountry });
+    const guide = await GuideLead.create({ fullName, email, company, country, phone, guideCountry });
+    notifySubmission('guide', guide);
     res.json({ downloadUrl: `/static/guides/${fileName}` });
   } catch (err) {
     console.error('Guide download error:', err.message);
