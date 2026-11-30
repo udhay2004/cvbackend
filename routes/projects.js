@@ -1,4 +1,5 @@
 const express = require('express');
+const spamGuard = require('../middleware/spamGuard');
 const Project = require('../models/Project');
 const requireAdmin = require('../middleware/requireAdmin');
 const router = express.Router();
@@ -76,7 +77,7 @@ router.get('/:slug', async (req, res) => {
 });
 
 // POST /api/projects
-router.post('/', async (req, res) => {
+router.post('/', spamGuard, async (req, res) => {
   try {
     const { title, industry, country, summary, details, companyName, contactEmail, contactPhone } = req.body;
     if (!title || !industry || !country || !summary || !details || !companyName || !contactEmail) {

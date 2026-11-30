@@ -51,6 +51,10 @@ app.use(cors({
   credentials: true,
 }));
 
+// Railway sits one proxy in front of us; this makes req.ip the visitor's IP
+// (from X-Forwarded-For), which middleware/spamGuard.js rate-limits on.
+app.set('trust proxy', 1);
+
 app.use(express.json());
 
 // ─── STATIC FILES ────────────────────────────────────────────────────────────

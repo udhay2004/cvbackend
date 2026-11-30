@@ -1,4 +1,5 @@
 const express = require('express');
+const spamGuard = require('../middleware/spamGuard');
 const Partner = require('../models/Partner');
 const requireAdmin = require('../middleware/requireAdmin');
 const { extractPartnerTags } = require('../services/tagExtraction');
@@ -18,7 +19,7 @@ const router = express.Router();
 // New signups always land as status: 'pending' (the schema default) — an
 // admin has to approve them in the CRM before matching starts treating
 // them as a real, vetted partner.
-router.post('/', async (req, res) => {
+router.post('/', spamGuard, async (req, res) => {
   try {
     const { name, email, phone, organization, country, marketsText, expertiseText, bio } = req.body;
 
