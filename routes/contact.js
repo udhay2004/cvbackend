@@ -3,6 +3,7 @@ const spamGuard = require('../middleware/spamGuard');
 const router = express.Router();
 const Lead = require('../models/Lead');
 const requireAdmin = require('../middleware/requireAdmin');
+const { notifyNewLead } = require('../services/leadAlerts');
 
 // POST /api/contact — save a new lead from the website contact form
 router.post('/', spamGuard, async (req, res) => {
@@ -24,6 +25,9 @@ router.post('/', spamGuard, async (req, res) => {
     });
 
     console.log(`[Lead saved] ${lead.name} <${lead.email}> — ${lead.targetMarket} / ${lead.service}`);
+
+    // Not awaited: the visitor never waits on, or sees, an email problem
+    notifyNewLead(lead);
 
     return res.status(201).json({ success: true, leadId: lead._id });
   } catch (err) {

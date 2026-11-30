@@ -20,13 +20,13 @@ const ADMIN_APPROVE_URL = process.env.ADMIN_APPROVE_URL || '';
 
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
 
-async function send({ to, subject, html }) {
+async function send({ to, subject, html, replyTo }) {
   if (!resend) {
     console.error('[notify] RESEND_API_KEY not set — skipping email:', subject);
     return;
   }
   try {
-    const { error } = await resend.emails.send({ from: FROM_EMAIL, to, subject, html });
+    const { error } = await resend.emails.send({ from: FROM_EMAIL, to, subject, html, ...(replyTo ? { replyTo } : {}) });
     if (error) console.error('[notify] Resend error:', error);
   } catch (err) {
     console.error('[notify] send failed:', err.message);
@@ -109,4 +109,4 @@ async function notifySubmitterApproved(campaign, matchedCount) {
   await send({ to: campaign.contactEmail, subject: `Update on your request: ${campaign.title}`, html });
 }
 
-module.exports = { notifyAdminPendingCampaign, notifyPartnerMatch, notifySubmitterApproved };
+module.exports = { send, wrap, esc, notifyAdminPendingCampaign, notifyPartnerMatch, notifySubmitterApproved };
