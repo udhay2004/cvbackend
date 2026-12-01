@@ -31,6 +31,8 @@ const TEAMS = {
 // Keys are the option values in the site's forms (contact.html and src/App.tsx)
 const ROUTES = {
   'Partner Search Brief': 'partnerSearch',
+  'Partner Vetting Checklist': 'partnerSearch',
+  'Distributor Agreement Term Sheet': 'partnerSearch',
   'Find distributors or buyers abroad': 'partnerSearch',
   'Find suppliers or manufacturers': 'partnerSearch',
   'Find a partner in India (foreign companies)': 'partnerSearch',
