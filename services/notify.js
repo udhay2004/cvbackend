@@ -7,6 +7,9 @@
 //   RESEND_API_KEY     - same key you'd use anywhere else with Resend
 //   FROM_EMAIL          - e.g. "Connect Ventures <notifications@theconnectventures.com>"
 //   ADMIN_NOTIFY_EMAIL  - where "a query is waiting for approval" emails go
+//   LEAD_ALERT_EMAILS   - optional, comma-separated: these addresses receive a
+//                          copy of EVERY lead and submission alert, whichever
+//                          team it is routed to (services/leadAlerts.js)
 //   ADMIN_APPROVE_URL   - optional, base URL of your admin UI, e.g.
 //                          "https://theconnectventures.com/crm.html" — used to
 //                          build a direct link in the admin notification email.
@@ -19,6 +22,11 @@ const ADMIN_NOTIFY_EMAIL = process.env.ADMIN_NOTIFY_EMAIL;
 const ADMIN_APPROVE_URL = process.env.ADMIN_APPROVE_URL || '';
 
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
+
+// Comma-separated env var -> list of addresses
+const listFrom = (env) => (process.env[env] || '').split(',').map((a) => a.trim()).filter(Boolean);
+// Adds the LEAD_ALERT_EMAILS copy list to a recipient list, without duplicates
+const withAlertCopies = (to) => [...new Set([...to, ...listFrom('LEAD_ALERT_EMAILS')].map((a) => a.toLowerCase()))];
 
 async function send({ to, subject, html, replyTo }) {
   if (!resend) {
@@ -54,7 +62,8 @@ function esc(s) {
 // query — i.e. immediately, before any human has looked at it. This is what
 // tells you "someone just asked about X" in real time.
 async function notifyAdminPendingCampaign(campaign) {
-  if (!ADMIN_NOTIFY_EMAIL) {
+  const to = withAlertCopies(listFrom('ADMIN_NOTIFY_EMAIL'));
+  if (!to.length) {
     console.error('[notify] ADMIN_NOTIFY_EMAIL not set — skipping admin pending-campaign email.');
     return;
   }
@@ -71,7 +80,7 @@ async function notifyAdminPendingCampaign(campaign) {
     Phone: ${esc(campaign.contactPhone) || 'not given'}</p>
     ${ADMIN_APPROVE_URL ? `<p><a href="${ADMIN_APPROVE_URL}?slug=${campaign.slug}">Review &amp; approve in the CRM</a></p>` : ''}
   `);
-  await send({ to: ADMIN_NOTIFY_EMAIL, subject: `New query: ${campaign.title}`, html });
+  await send({ to, subject: `New query: ${campaign.title}`, html });
 }
 
 // Sent to each matched partner the moment you approve the query. This is
@@ -109,4 +118,4 @@ async function notifySubmitterApproved(campaign, matchedCount) {
   await send({ to: campaign.contactEmail, subject: `Update on your request: ${campaign.title}`, html });
 }
 
-module.exports = { send, wrap, esc, notifyAdminPendingCampaign, notifyPartnerMatch, notifySubmitterApproved };
+module.exports = { send, wrap, esc, withAlertCopies, notifyAdminPendingCampaign, notifyPartnerMatch, notifySubmitterApproved };

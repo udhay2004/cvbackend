@@ -162,6 +162,7 @@ app.get('/health', (req, res) => {
       serviceApiKey: !!process.env.SERVICE_API_KEY,
       resendApiKey: !!process.env.RESEND_API_KEY,
       adminNotifyEmail: !!process.env.ADMIN_NOTIFY_EMAIL,
+      leadAlertEmails: (process.env.LEAD_ALERT_EMAILS || '').split(',').filter((a) => a.trim()).length,
     },
   });
 });

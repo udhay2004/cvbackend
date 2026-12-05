@@ -14,9 +14,9 @@
 //   LEADS_CAPITAL_EMAIL          investors and debt funding (CV Capital)
 //   LEADS_COMPLY_GLOBALLY_EMAIL  formation, tax, compliance, payroll, banking, visas
 // A team without an address, "Not sure", and any other service go to
-// ADMIN_NOTIFY_EMAIL.
+// ADMIN_NOTIFY_EMAIL. Addresses in LEAD_ALERT_EMAILS get a copy of every alert.
 
-const { send, wrap, esc } = require('./notify');
+const { send, wrap, esc, withAlertCopies } = require('./notify');
 
 const TEAMS = {
   partnerSearch: { name: 'Partner search', env: 'LEADS_PARTNER_SEARCH_EMAIL' },
@@ -50,7 +50,7 @@ const addresses = (env) => (process.env[env] || '').split(',').map((a) => a.trim
 
 function recipients(team) {
   const own = addresses(team.env);
-  return { team: team.name, to: own.length ? own : addresses('ADMIN_NOTIFY_EMAIL') };
+  return { team: team.name, to: withAlertCopies(own.length ? own : addresses('ADMIN_NOTIFY_EMAIL')) };
 }
 const routeFor = (service) => recipients(TEAMS[Object.hasOwn(ROUTES, service) ? ROUTES[service] : 'triage']);
 
